@@ -4,7 +4,7 @@
 
 # Erpeton
 
-*A production-oriented Python chess engine module based on Stockfish 11, focused on providing 
+> *A production-oriented Python chess engine module based on Stockfish 11, focused on providing 
 low-latency move validation and classical search-based best-move selection.*
 
 <!--    
@@ -39,6 +39,7 @@ erpeton/
 | :-------------------------- | :---------------- |
 | **Operating System**        | `GNU/Linux`-based |
 | **Package Management Tool** | [`Pixi`](https://pixi.prefix.dev/latest/#installation) with `pixi-build` feature enabled |
+| **Python Implementation** | `CPython` >= 3.15.2, < 3.16.0 |
 
 <!--    
     ================================================================================================
