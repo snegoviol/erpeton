@@ -45,26 +45,35 @@ Implications for Developers:
    active search at a time per process), this design prevents Python-level 
    blocking, making it safe to use within asynchronous frameworks.
 
-Quick Start
------------
->>> from erpeton import ChessBoard, ChessEngine, FEN
->>> # Initialize the board
->>> board = ChessBoard()
->>> # Player makes a move
->>> board.make_move("e2e4")
->>> # Engine calculates a response (uses empty/fresh cache)
->>> result = ChessEngine.get_best_move(board, depth=12, movetime_ms=500)
->>> # Player responds, engine thinks again.
->>> # This search will be FASTER because it leverages the cache from previous search.
->>> board.make_move("e7e5")
->>> result2 = ChessEngine.get_best_move(board, depth=15, movetime_ms=500)
->>> # Switch to a new, unrelated context (e.g., a tactical puzzle)
->>> puzzle_fen = FEN("r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4")
->>> board.set_position(puzzle_fen)
->>> # Clear the engine cache — previous game data is irrelevant here
->>> ChessEngine.clear_cache()
->>> # The search now starts with a clean slate
->>> puzzle_result = ChessEngine.get_best_move(board, depth=10)
+Example
+-------
+```python
+from erpeton import ChessBoard, ChessEngine, FEN
+
+# Initialize the board
+board = ChessBoard()
+
+# Player makes a move
+board.make_move("e2e4")
+
+# Engine calculates a response (uses empty/fresh cache)
+result = ChessEngine.get_best_move(board, depth=12, movetime_ms=500)
+
+# Player responds, engine thinks again.
+# This search will be FASTER because it leverages the cache from previous search.
+board.make_move("e7e5")
+result2 = ChessEngine.get_best_move(board, depth=15, movetime_ms=500)
+
+# Switch to a new, unrelated context (e.g., a tactical puzzle)
+puzzle_fen = FEN("r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4")
+board.set_position(puzzle_fen)
+
+# Clear the engine cache — previous game data is irrelevant here
+ChessEngine.clear_cache()
+
+# The search now starts with a clean slate
+puzzle_result = ChessEngine.get_best_move(board, depth=10)
+```
 """
 
 from ._core import STARTING_FEN, GameStatus, Color, FEN, AIResult, ChessBoard, ChessEngine
