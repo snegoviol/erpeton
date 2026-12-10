@@ -39,13 +39,20 @@ erpeton/
 | :-------------------------- | :---------------- |
 | **Operating System**        | `GNU/Linux`-based |
 | **Package Management Tool** | [`Pixi`](https://pixi.prefix.dev/latest/#installation) with `pixi-build` feature enabled |
-| **Python Implementation** | `CPython` >= 3.15.2, < 3.16.0 |
+
+### II. Runtime Dependencies
+
+The following dependencies are automatically installed when installing the package. Manual installation is not required. However, the versions available in the project environment must satisfy the specified constraints.
+
+| **Dependency** | **Version Requirement** |
+| :------------- | :---------------------- |
+| **`CPython`**  | >= 3.15.2, < 3.16.0     |
 
 <!--    
     ================================================================================================
 -->
 
-### II. Adding the package
+### III. Adding the package
 
 To install `erpeton`, run:
 
@@ -56,7 +63,7 @@ pixi add \
     erpeton
 ```
 
-### III. Usage
+### IV. Usage
 
 Once the package is installed, you can start using it in your project. Basic usage examples are provided in the module's built-in documentation, which you can view in one of two ways:
 
