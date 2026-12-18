@@ -42,6 +42,7 @@
 #include "stockfish11/uci.h"
 #include "stockfish11/endgame.h"
 #include "stockfish11/syzygy/tbprobe.h"
+#include "stockfish11/misc.h"
 
 namespace PSQT {
     void init(); 
@@ -248,9 +249,27 @@ AIResult ChessEngine::get_best_move(ChessBoard& board, int depth, int movetime_m
     std::lock_guard<std::mutex> lock(search_mutex);
     
     Search::LimitsType limits;
-    limits.depth = depth;
-    limits.movetime = movetime_ms;
+    
+    // =====================================================================
+    // Initialize startTime. 
+    // Stockfish's TimeManager calculates elapsed time as (now() - startTime).
+    // Without this, time limits are completely broken.
+    // =====================================================================
+    limits.startTime = now(); // 'now()' is from "stockfish11/misc.h"
 
+    // =====================================================================
+    // Mutually exclusive limits.
+    // Stockfish behaves unpredictably if both depth and movetime are > 0.
+    // =====================================================================
+    if (movetime_ms > 0) {
+        limits.movetime = movetime_ms;
+        limits.depth = 0;       // 0 means "no depth limit" in Stockfish
+    } else {
+        limits.depth = depth;
+        limits.movetime = 0;
+    }
+
+    // Start the search
     Threads.start_thinking(board.get_pos(), board.get_states_ptr(), limits, false);
     Threads.main()->wait_for_search_finished();
 

@@ -40,39 +40,47 @@ Implications for Developers:
    deterministic benchmarks), the old cached data becomes irrelevant. 
    Always call `ChessEngine.clear_cache()` in these cases to ensure the 
    engine thinks with a "clean slate" and produces deterministic results.
-3. The C++ search releases the Python Global Interpreter Lock (GIL). While the 
-   underlying Stockfish thread pool is protected by a mutex (allowing only one 
-   active search at a time per process), this design prevents Python-level 
-   blocking, making it safe to use within asynchronous frameworks.
+3. Search Control (Mutually Exclusive Limits): The `depth` and `movetime_ms` 
+   parameters are mutually exclusive at the C++ level.
+   - Time-Limited (Default): If `movetime_ms > 0`, the engine searches until 
+     the time budget is exhausted. The `depth` argument is safely ignored.
+   - Depth-Limited: To force a strict depth-limited search (e.g., for 
+     deterministic benchmarking or testing), you MUST explicitly set 
+     `movetime_ms=0`.
+4. GIL Release: The C++ search releases the Python Global Interpreter Lock 
+   (GIL). While the underlying Stockfish thread pool is protected by a mutex 
+   (allowing only one active search at a time per process), this design 
+   prevents Python-level blocking, making it safe to use within asynchronous 
+   frameworks.
 
 Example
 -------
 ```python
 from erpeton import ChessBoard, ChessEngine, FEN
 
-# Initialize the board
+# 1. Initialize the board
 board = ChessBoard()
 
-# Player makes a move
+# 2. Time-limited search (Recommended for real-time play / bots)
+# The engine will search for up to 500ms. The 'depth' parameter is ignored.
 board.make_move("e2e4")
+result = ChessEngine.get_best_move(board, movetime_ms=500)
 
-# Engine calculates a response (uses empty/fresh cache)
-result = ChessEngine.get_best_move(board, depth=12, movetime_ms=500)
-
-# Player responds, engine thinks again.
-# This search will be FASTER because it leverages the cache from previous search.
+# 3. Subsequent searches in the same game are FASTER due to cache reuse
 board.make_move("e7e5")
-result2 = ChessEngine.get_best_move(board, depth=15, movetime_ms=500)
+result2 = ChessEngine.get_best_move(board, movetime_ms=500)
 
-# Switch to a new, unrelated context (e.g., a tactical puzzle)
+# 4. Switch to a new, unrelated context (e.g., a tactical puzzle)
 puzzle_fen = FEN("r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4")
 board.set_position(puzzle_fen)
 
 # Clear the engine cache — previous game data is irrelevant here
 ChessEngine.clear_cache()
 
-# The search now starts with a clean slate
-puzzle_result = ChessEngine.get_best_move(board, depth=10)
+# 5. Depth-limited search (Recommended for deterministic benchmarking)
+# Setting movetime_ms=0 forces the engine to search exactly to depth 15,
+# ignoring any time limits.
+puzzle_result = ChessEngine.get_best_move(board, depth=15, movetime_ms=0)
 ```
 """
 
