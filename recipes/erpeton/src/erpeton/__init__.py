@@ -52,7 +52,16 @@ Implications for Developers:
    (allowing only one active search at a time per process), this design 
    prevents Python-level blocking, making it safe to use within asynchronous 
    frameworks.
-
+5. Thread Safety Limitation: This library inherits Stockfish 11's architectural 
+   assumption that a `Position` object is accessed by a single thread at a time. 
+   The internal `search_mutex` protects only the search operation itself, but 
+   does NOT protect concurrent mutations of the same `ChessBoard` instance 
+   (e.g., calling `make_move()`, `set_position()`, or `undo_move()` from 
+   multiple threads simultaneously will cause data races). If you need 
+   concurrent analysis, create separate `ChessBoard` instances for each thread. 
+   Each instance maintains its own position state, while sharing the global 
+   evaluation cache for performance.
+   
 Example
 -------
 ```python

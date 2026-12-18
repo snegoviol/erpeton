@@ -15,8 +15,12 @@ low-latency move validation and classical search-based best-move selection.*
 
 ```sh
 erpeton/
+├── README.md           # General project overview (you are here).
+│
 ├── recipes/erpeton/    # Conda recipe for building and installing the project
 │                       # as a dependency via `pixi build`.
+│
+├── tests/              # Comprehensive test suite
 │
 ├── LICENSE.txt         # Full text of the project's license.
 │
@@ -127,10 +131,10 @@ configuration.
 
 Once the environment is activated, you are ready to develop. You can:
 
-- Integrate the engine into Python backends or applications.
-- Modify the C++ core or `pybind11` bindings.
-- Execute performance benchmarks and run the test suite.
-- Iterate on search configurations and engine parameters.
+- Import and use the high-level `ChessBoard` and `ChessEngine` classes in Python applications.
+- Modify the C++ core or `pybind11` bindings to extend functionality.
+- Run logical tests, performance benchmarks, and ASan sanitizer checks via `pixi run`.
+- Integrate the engine into chess UIs, analysis backends, or training pipelines.
 
 <!--    
     ================================================================================================
