@@ -250,17 +250,17 @@ AIResult ChessEngine::get_best_move(ChessBoard& board, int depth, int movetime_m
     
     Search::LimitsType limits;
     
-    // =====================================================================
+    // =============================================================================================
     // Initialize startTime. 
     // Stockfish's TimeManager calculates elapsed time as (now() - startTime).
     // Without this, time limits are completely broken.
-    // =====================================================================
+    // =============================================================================================
     limits.startTime = now(); // 'now()' is from "stockfish11/misc.h"
 
-    // =====================================================================
+    // =============================================================================================
     // Mutually exclusive limits.
     // Stockfish behaves unpredictably if both depth and movetime are > 0.
-    // =====================================================================
+    // =============================================================================================
     if (movetime_ms > 0) {
         limits.movetime = movetime_ms;
         limits.depth = 0;       // 0 means "no depth limit" in Stockfish
@@ -269,9 +269,25 @@ AIResult ChessEngine::get_best_move(ChessBoard& board, int depth, int movetime_m
         limits.movetime = 0;
     }
 
-    // Start the search
+    // =============================================================================================
+    // Start the search.
+    // Stockfish's start_thinking takes ownership of the StateListPtr via std::move.
+    // We must pass it for correct search (e.g., repetition detection), 
+    // but we MUST reclaim it after the search finishes.
+    // =============================================================================================
     Threads.start_thinking(board.get_pos(), board.get_states_ptr(), limits, false);
     Threads.main()->wait_for_search_finished();
+
+    // =====================================================================
+    // RECLAIM OWNERSHIP of the state history.
+    // =====================================================================
+    if (Threads.setupStates) {
+        board.get_states_ptr() = std::move(Threads.setupStates);
+    } else {
+        // Fallback: reinitialize to prevent crashes on subsequent moves 
+        // if Stockfish somehow cleared it (shouldn't happen in normal sync flow).
+        board.get_states_ptr().reset(new std::deque<StateInfo>(1));
+    }
 
     // Restore original stdout
     dup2(original_stdout, 1);

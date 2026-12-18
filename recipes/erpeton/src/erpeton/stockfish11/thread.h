@@ -16,6 +16,15 @@
 
   You should have received a copy of the GNU General Public License
   along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+  ==================================================================================================
+  MODIFICATION NOTICE (Erpeton Project):
+  The visibility of `ThreadPool::setupStates` has been changed from `private` 
+  to `public`. This modification is required by the Python pybind11 wrapper 
+  to safely reclaim ownership of the `StateListPtr` after search completion.
+  This ensures memory safety (preventing use-after-free and null pointer 
+  dereferences) and complies with robust C++ resource management practices.
+  ==================================================================================================
 */
 
 #ifndef THREAD_H_INCLUDED
@@ -111,9 +120,10 @@ struct ThreadPool : public std::vector<Thread*> {
 
   std::atomic_bool stop, increaseDepth;
 
-private:
   StateListPtr setupStates;
 
+private:
+  
   uint64_t accumulate(std::atomic<uint64_t> Thread::* member) const {
 
     uint64_t sum = 0;
