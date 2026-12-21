@@ -10,13 +10,22 @@ Unlike logical tests that verify correctness, these tests measure the actual
 execution time of critical operations and assert that they complete within
 strict thresholds suitable for production use.
 
+All times are measured from Python, so they include the pybind11 call overhead.
+
+Search limits. `ChessEngine.get_best_move(board, depth, movetime_ms)` uses
+mutually exclusive limits: if `movetime_ms > 0`, the search is limited by time
+and `depth` is ignored. To search to a fixed depth, tests pass `movetime_ms=0`.
+To search for a fixed time, tests pass `depth=0` together with `movetime_ms > 0`.
+
 Why these specific 12 tests? They cover the complete performance profile of
 the library, ensuring the following latency guarantees:
 
 1. BOARD INITIALIZATION (test_board_initialization_latency)
    Measures: Time to create a ChessBoard instance.
-   Threshold: < 100ms (first call includes engine initialization).
+   Threshold: < 1 millisecond.
    Why it's needed: UI applications need responsive board creation.
+   Note: The engine itself is initialized once, when the module is imported,
+   so this test measures only the creation of the board.
 
 2. MOVE VALIDATION - VALID (test_move_validation_latency)
    Measures: Time to validate and execute a legal move.
@@ -39,50 +48,54 @@ the library, ensuring the following latency guarantees:
    Why it's needed: FEN is used for logging, saving, and transmitting positions.
 
 6. MOVE UNDO (test_undo_move_latency)
-   Measures: Time to undo the last move.
+   Measures: Time to undo the last move (the history is never empty).
    Threshold: < 100 microseconds per undo.
    Why it's needed: Takeback functionality must be instant.
 
 7. SEARCH - SHALLOW (test_search_latency_shallow)
-   Measures: Time to search at depth 6.
+   Measures: Time to search a middlegame position to depth 6.
    Threshold: < 100 milliseconds.
    Why it's needed: Quick analysis for casual play.
 
 8. SEARCH - DEEP (test_search_latency_deep)
-   Measures: Time to search at depth 14.
+   Measures: Time to search a middlegame position to depth 14.
    Threshold: < 1000 milliseconds.
    Why it's needed: Serious analysis must complete in reasonable time.
 
 9. CACHE CLEARING (test_cache_clear_latency)
-   Measures: Time to clear the transposition table.
+   Measures: Time to clear the transposition table after a search filled it.
    Threshold: < 10 milliseconds.
    Why it's needed: Context switching must be fast.
 
 10. SEARCH SCALING WITH DEPTH (test_search_scaling_with_depth)
-    Measures: How search time scales exponentially with depth.
-    Threshold: Each depth should take 1.5-10x longer than previous.
-    Why it's needed: Validates that the search algorithm scales correctly
-    and doesn't have unexpected bottlenecks at deeper levels.
+    Measures: How the median search time grows with depth (depths 6, 8, 10, 12, 14).
+    Threshold: Each depth is at most 20% faster than the previous one and at
+    most 50x slower; depth 14 is at least 10x slower than depth 6.
+    Why it's needed: Validates that the search tree really grows with depth and
+    that there are no unexpected bottlenecks at deeper levels.
 
 11. SEARCH PERFORMANCE ACROSS PHASES (test_search_performance_across_phases)
-    Measures: Search performance in opening, middlegame, and endgame.
+    Measures: Median time to search to depth 10 in opening, middlegame, and endgame.
     Threshold: Endgame should be faster than middlegame.
     Why it's needed: Validates that the engine handles different game phases
-    efficiently and that endgame evaluation is optimized.
+    efficiently and that endgame positions are searched faster.
 
 12. SEARCH DEPTH WITHIN TIME BUDGET (test_search_depth_within_time_budget)
     Measures: How deep the engine searches within fixed time limits.
-    Threshold: 100ms -> depth>=8, 500ms -> depth>=12, 1000ms -> depth>=14.
+    Threshold: 100ms -> depth>=10, 500ms -> depth>=14, 1000ms -> depth>=16.
     Why it's needed: Validates search efficiency and time management,
     proving the engine can deliver strong play within real-time constraints.
 
 Methodology:
-- Each test performs warm-up iterations to stabilize CPU caches and JIT.
-- Measurements use time.perf_counter() for nanosecond precision.
-- Results are aggregated over multiple iterations (1000-10000 for μs operations,
-  10-50 for ms operations).
-- Statistics reported: min, avg, max, p95 (95th percentile).
-- Tests fail if average latency exceeds the threshold.
+- Each test performs warm-up iterations to stabilize CPU caches and branch predictors.
+- Measurements use time.perf_counter(), a high-resolution monotonic clock.
+- Results are aggregated over multiple iterations (1000-5000 for microsecond
+  operations, 3-50 for millisecond operations).
+- Statistics reported: avg, p95 and max for microsecond operations;
+  avg, min and max (or the median) for millisecond operations.
+- Every search test clears the transposition table before each measured search,
+  so that no result is served from the cache of a previous search.
+- Tests fail if the measured value (average or median) violates the threshold.
 
 If all 12 tests pass, we can assert that the library meets its "low-latency"
 promise and is suitable for production use in real-time applications.
@@ -106,19 +119,35 @@ def get_test_fens() -> dict:
         # Endgame position with few pieces (fast search)
         "endgame": "8/8/8/8/5k2/8/5K2/4R3 w - - 0 1",
         
-        # Complex tactical position (deep calculation required)
-        "tactical": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
-        
         # Opening position
         "opening": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
     }
 
 # ==================================================================================================
 
+def median_search_time_ms(fen: str, depth: int, repeats: int = 3) -> float:
+    """
+    Returns the median time (in milliseconds) of a strictly depth-limited search.
+    The transposition table is cleared before every measured search.
+    """
+    board = ChessBoard(FEN(fen))
+    samples = []
+    
+    for _ in range(repeats):
+        ChessEngine.clear_cache()
+        start = time.perf_counter()
+        # movetime_ms=0 forces a strict depth-limited search
+        _ = ChessEngine.get_best_move(board, depth=depth, movetime_ms=0)
+        samples.append((time.perf_counter() - start) * 1000)
+    
+    return statistics.median(samples)
+
+# ==================================================================================================
+
 def test_board_initialization_latency():
     """Test that board initialization completes within acceptable time."""
-    threshold_ms = 100.0
-    iterations = 10
+    threshold_ms = 1.0
+    iterations = 100
     
     # Warm-up
     for _ in range(3):
@@ -148,12 +177,14 @@ def test_move_validation_latency():
     iterations = 5000
     
     board = ChessBoard()
-    moves = ["e2e4", "e7e5", "g1f3", "b8c6", "f1b5"]
+    
+    # Every move below is legal from the starting position, and the board
+    # is returned to the starting position after each iteration.
+    moves = ["e2e4", "d2d4", "g1f3", "b1c3", "c2c4"]
     
     # Warm-up
     for move in moves:
-        board.make_move(move)
-    for _ in range(5):
+        assert board.make_move(move) is True, f"Warm-up move '{move}' should be legal"
         board.undo_move()
     
     times = []
@@ -163,6 +194,7 @@ def test_move_validation_latency():
         success = board.make_move(move)
         elapsed = (time.perf_counter() - start) * 1_000_000  # Convert to microseconds
         times.append(elapsed)
+        assert success is True, f"Move '{move}' should be legal"
         board.undo_move()
     
     avg_time = statistics.mean(times)
@@ -183,6 +215,9 @@ def test_invalid_move_rejection_latency():
     iterations = 5000
     
     board = ChessBoard()
+    initial_fen = board.get_fen()
+    
+    # Every move below is illegal from the starting position
     invalid_moves = ["e2e5", "e7e5", "g1g5", "b8b5", "f1f5"]
     
     # Warm-up
@@ -196,6 +231,9 @@ def test_invalid_move_rejection_latency():
         success = board.make_move(move)
         elapsed = (time.perf_counter() - start) * 1_000_000  # Convert to microseconds
         times.append(elapsed)
+        assert success is False, f"Move '{move}' should be illegal"
+    
+    assert board.get_fen() == initial_fen, "Rejected moves must not change the board"
     
     avg_time = statistics.mean(times)
     p95_time = statistics.quantiles(times, n=20)[18]  # 95th percentile
@@ -230,6 +268,7 @@ def test_legal_moves_generation_latency():
         moves = board.get_legal_moves()
         elapsed = (time.perf_counter() - start) * 1_000_000  # Convert to microseconds
         times.append(elapsed)
+        assert len(moves) > 0, "Every test position has at least one legal move"
     
     avg_time = statistics.mean(times)
     p95_time = statistics.quantiles(times, n=20)[18]  # 95th percentile
@@ -251,7 +290,7 @@ def test_fen_generation_latency():
     board = ChessBoard()
     moves = ["e2e4", "e7e5", "g1f3", "b8c6"]
     for move in moves:
-        board.make_move(move)
+        assert board.make_move(move) is True, f"Move '{move}' should be legal"
     
     # Warm-up
     for _ in range(10):
@@ -277,20 +316,22 @@ def test_fen_generation_latency():
 # ==================================================================================================
 
 def test_undo_move_latency():
-    """Test that move undo is fast."""
+    """Test that move undo is fast (the move history is never empty during measurement)."""
     threshold_us = 100.0  # microseconds
     iterations = 5000
     
     board = ChessBoard()
     moves = ["e2e4", "e7e5", "g1f3", "b8c6", "f1b5"]
     for move in moves:
-        board.make_move(move)
+        assert board.make_move(move) is True, f"Move '{move}' should be legal"
     
-    # Warm-up
-    for _ in range(5):
+    expected_fen = board.get_fen()
+    last_move = moves[-1]
+    
+    # Warm-up: undo the last move and redo it
+    for _ in range(10):
         board.undo_move()
-    for move in moves:
-        board.make_move(move)
+        assert board.make_move(last_move) is True, "Redoing the undone move should succeed"
     
     times = []
     for _ in range(iterations):
@@ -298,7 +339,10 @@ def test_undo_move_latency():
         board.undo_move()
         elapsed = (time.perf_counter() - start) * 1_000_000  # Convert to microseconds
         times.append(elapsed)
-        board.make_move("a7a6")  # Make a move to undo again
+        # Redo the same move, so that there is always a real move to undo
+        assert board.make_move(last_move) is True, "Redoing the undone move should succeed"
+    
+    assert board.get_fen() == expected_fen, "Board should end in the same position it started in"
     
     avg_time = statistics.mean(times)
     p95_time = statistics.quantiles(times, n=20)[18]  # 95th percentile
@@ -313,25 +357,29 @@ def test_undo_move_latency():
 # ==================================================================================================
 
 def test_search_latency_shallow():
-    """Test that shallow search completes quickly."""
+    """Test that a depth-6 search completes quickly."""
     threshold_ms = 100.0  # milliseconds
     iterations = 15
+    target_depth = 6
     
     fens = get_test_fens()
     board = ChessBoard(FEN(fens["middlegame"]))
-    ChessEngine.clear_cache()
     
     # Warm-up
-    _ = ChessEngine.get_best_move(board, depth=6, movetime_ms=50)
     ChessEngine.clear_cache()
+    _ = ChessEngine.get_best_move(board, depth=target_depth, movetime_ms=0)
     
     times = []
     for _ in range(iterations):
         ChessEngine.clear_cache()
         start = time.perf_counter()
-        result = ChessEngine.get_best_move(board, depth=6, movetime_ms=50)
+        # movetime_ms=0 forces a strict depth-limited search
+        result = ChessEngine.get_best_move(board, depth=target_depth, movetime_ms=0)
         elapsed = (time.perf_counter() - start) * 1000  # Convert to milliseconds
         times.append(elapsed)
+        assert result.depth >= target_depth, (
+            f"Search should reach depth {target_depth}, got {result.depth}"
+        )
     
     avg_time = statistics.mean(times)
     
@@ -340,30 +388,34 @@ def test_search_latency_shallow():
         f"avg={avg_time:.3f}ms, threshold={threshold_ms}ms"
     )
     
-    print(f"  Search depth 6: avg={avg_time:.3f}ms, min={min(times):.3f}ms, max={max(times):.3f}ms")
+    print(f"  Search depth {target_depth}: avg={avg_time:.3f}ms, min={min(times):.3f}ms, max={max(times):.3f}ms")
 
 # ==================================================================================================
 
 def test_search_latency_deep():
-    """Test that deep search completes in reasonable time."""
+    """Test that a depth-14 search completes in reasonable time."""
     threshold_ms = 1000.0  # milliseconds
-    iterations = 10
+    iterations = 5
+    target_depth = 14
     
     fens = get_test_fens()
-    board = ChessBoard(FEN(fens["tactical"]))
-    ChessEngine.clear_cache()
+    board = ChessBoard(FEN(fens["middlegame"]))
     
     # Warm-up
-    _ = ChessEngine.get_best_move(board, depth=12, movetime_ms=200)
     ChessEngine.clear_cache()
+    _ = ChessEngine.get_best_move(board, depth=12, movetime_ms=0)
     
     times = []
     for _ in range(iterations):
         ChessEngine.clear_cache()
         start = time.perf_counter()
-        result = ChessEngine.get_best_move(board, depth=14, movetime_ms=500)
+        # movetime_ms=0 forces a strict depth-limited search
+        result = ChessEngine.get_best_move(board, depth=target_depth, movetime_ms=0)
         elapsed = (time.perf_counter() - start) * 1000  # Convert to milliseconds
         times.append(elapsed)
+        assert result.depth >= target_depth, (
+            f"Search should reach depth {target_depth}, got {result.depth}"
+        )
     
     avg_time = statistics.mean(times)
     
@@ -372,22 +424,27 @@ def test_search_latency_deep():
         f"avg={avg_time:.3f}ms, threshold={threshold_ms}ms"
     )
     
-    print(f"  Search depth 14: avg={avg_time:.3f}ms, min={min(times):.3f}ms, max={max(times):.3f}ms")
+    print(f"  Search depth {target_depth}: avg={avg_time:.3f}ms, min={min(times):.3f}ms, max={max(times):.3f}ms")
 
 # ==================================================================================================
 
 def test_cache_clear_latency():
-    """Test that cache clearing is fast."""
+    """Test that clearing a transposition table filled by a search is fast."""
     threshold_ms = 10.0  # milliseconds
     iterations = 50
     
-    board = ChessBoard()
+    fens = get_test_fens()
+    board = ChessBoard(FEN(fens["middlegame"]))
     
-    # Warm-up and populate cache
-    _ = ChessEngine.get_best_move(board, depth=10, movetime_ms=100)
+    # Warm-up
+    _ = ChessEngine.get_best_move(board, depth=6, movetime_ms=0)
+    ChessEngine.clear_cache()
     
     times = []
     for _ in range(iterations):
+        # Fill the cache again, outside of the measured section
+        _ = ChessEngine.get_best_move(board, depth=6, movetime_ms=0)
+        
         start = time.perf_counter()
         ChessEngine.clear_cache()
         elapsed = (time.perf_counter() - start) * 1000  # Convert to milliseconds
@@ -406,40 +463,39 @@ def test_cache_clear_latency():
 
 def test_search_scaling_with_depth():
     """
-    Measure how search time scales with depth.
+    Measure how the median search time scales with depth.
     Uses depth-limited mode (movetime_ms=0) to measure pure computation time
     without time management interference.
     """
     fens = get_test_fens()
-    board = ChessBoard(FEN(fens["middlegame"]))
     
     depths = [6, 8, 10, 12, 14]
     times = []
     
     # Warm-up
-    ChessEngine.clear_cache()
-    _ = ChessEngine.get_best_move(board, depth=6, movetime_ms=0)
+    _ = median_search_time_ms(fens["middlegame"], depth=6, repeats=1)
     
     for depth in depths:
-        ChessEngine.clear_cache()
-        # movetime_ms=0 forces strict depth-limited search
-        start = time.perf_counter()
-        _ = ChessEngine.get_best_move(board, depth=depth, movetime_ms=0)
-        elapsed = (time.perf_counter() - start) * 1000
+        elapsed = median_search_time_ms(fens["middlegame"], depth=depth, repeats=3)
         times.append(elapsed)
         
         print(f"  Depth {depth}: {elapsed:.3f}ms")
     
-    # Verify monotonic growth
+    # Verify that deeper searches are not noticeably faster, nor absurdly slower
     for i in range(1, len(times)):
         ratio = times[i] / times[i-1]
-        assert ratio > 0.5, (
+        assert ratio > 0.8, (
             f"Search time decreased unexpectedly at depth {depths[i]}: {ratio:.2f}x"
         )
         assert ratio < 50.0, (
             f"Search time increased too much at depth {depths[i]}: {ratio:.2f}x"
         )
-
+    
+    # Verify that the overall growth is substantial
+    overall = times[-1] / times[0]
+    assert overall > 10.0, (
+        f"Depth {depths[-1]} should be much slower than depth {depths[0]}: {overall:.2f}x"
+    )
 
 # ==================================================================================================
 
@@ -459,18 +515,10 @@ def test_search_performance_across_phases():
     
     # Warm-up
     for fen in phases.values():
-        board = ChessBoard(FEN(fen))
-        ChessEngine.clear_cache()
-        _ = ChessEngine.get_best_move(board, depth=8, movetime_ms=0)
+        _ = median_search_time_ms(fen, depth=8, repeats=1)
     
     for phase, fen in phases.items():
-        board = ChessBoard(FEN(fen))
-        ChessEngine.clear_cache()
-        
-        # movetime_ms=0 forces strict depth-limited search
-        start = time.perf_counter()
-        _ = ChessEngine.get_best_move(board, depth=10, movetime_ms=0)
-        elapsed = (time.perf_counter() - start) * 1000
+        elapsed = median_search_time_ms(fen, depth=10, repeats=3)
         times[phase] = elapsed
         
         print(f"  {phase}: {elapsed:.3f}ms")
@@ -500,7 +548,7 @@ def test_search_depth_within_time_budget():
     
     for budget in time_budgets_ms:
         ChessEngine.clear_cache()
-        # depth=0 tells the C++ code to use ONLY movetime_ms limit
+        # depth=0 together with movetime_ms>0 limits the search by time only
         result = ChessEngine.get_best_move(board, depth=0, movetime_ms=budget)
         depths.append(result.depth)
         
