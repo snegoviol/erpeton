@@ -10,7 +10,7 @@ to validate the correctness of the Erpeton library. Unlike performance or memory
 tests, these tests strictly verify that the library behaves as a correct, 
 rule-abiding chess state machine and search engine.
 
-Why these specific 9 tests? They cover the complete lifecycle of engine interaction 
+Why these specific 11 tests? They cover the complete lifecycle of engine interaction 
 without redundancy, ensuring the following core guarantees:
 
 1. BASELINE STATE (test_initial_board_state)
@@ -67,7 +67,19 @@ without redundancy, ensuring the following core guarantees:
    Without GIL release, Python threads would be blocked during search, making the 
    library unsuitable for concurrent use cases.
 
-If all 9 tests pass, we can mathematically and logically assert that the library 
+10. DRAW STATUS DETECTION (test_draw_status_detection)
+   Guarantees: get_status() reports DRAW for the fifty-move rule and threefold
+   repetition, and does not report it for positions just short of these thresholds.
+   Why it's needed: Game-loop logic relies on DRAW to stop a game; repetition
+   and clock handling depend on the C++ state history being correct.
+
+11. SCORE PERSPECTIVE (test_score_perspective)
+   Guarantees: score_cp is reported from the point of view of the side to move:
+   positive when it is winning, negative when it is being mated.
+   Why it's needed: The sign convention is part of the public API contract; a wrong
+   assumption inverts every evaluation for Black.
+
+If all 11 tests pass, we can mathematically and logically assert that the library 
 is safe for production use in sequential analysis, game playing, tactical solving, 
 and concurrent applications.
 """
@@ -93,6 +105,12 @@ def get_test_fens() -> dict:
         
         # Insufficient material: King vs King (theoretically drawn)
         "draw_kvK": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+
+        # Mate in 1 for Black: Black to move, Ra1 mates the White King on g1 trapped by own pawns
+        "mate_in_1_black": "r3k3/8/8/8/8/8/5PPP/6K1 b - - 0 1",
+
+        # Mated in 2 plies: White to move, every legal move allows Black's Rg1#
+        "mated_in_2": "4k3/8/6r1/8/8/3P4/4r3/1K6 w - - 0 1",    
     }
 
 # ==================================================================================================
@@ -340,6 +358,77 @@ def test_gil_release_during_search():
 
 # ==================================================================================================
 
+def test_draw_status_detection():
+    """
+    Test that get_status() reports DRAW for the 50-move rule and threefold repetition,
+    and document how it treats insufficient material.
+    """
+    fens = get_test_fens()
+    
+    # 1. FIFTY-MOVE RULE: halfmove clock of 100 is a draw, 99 is not
+    board = ChessBoard(FEN("4k3/8/8/8/8/8/R7/4K3 w - - 100 80"))
+    assert board.get_status() == GameStatus.DRAW, "Halfmove clock 100 should be a DRAW"
+    
+    board = ChessBoard(FEN("4k3/8/8/8/8/8/R7/4K3 w - - 99 80"))
+    assert board.get_status() == GameStatus.ONGOING, "Halfmove clock 99 should still be ONGOING"
+    
+    # 2. THREEFOLD REPETITION: shuffle knights back and forth from the starting position
+    board = ChessBoard()
+    cycle = ["g1f3", "g8f6", "f3g1", "f6g8"]
+    
+    for move in cycle:
+        assert board.make_move(move) is True, f"Move '{move}' should be legal"
+    assert board.get_status() == GameStatus.ONGOING, "Position repeated only twice should be ONGOING"
+    
+    for move in cycle:
+        assert board.make_move(move) is True, f"Move '{move}' should be legal"
+    assert board.get_status() == GameStatus.DRAW, "Position repeated three times should be a DRAW"
+    
+    board.undo_move()
+    assert board.get_status() == GameStatus.ONGOING, "Undoing the repeating move should remove the DRAW"
+    
+    # 3. INSUFFICIENT MATERIAL: Stockfish 11's is_draw() checks only the 50-move rule and
+    # repetitions, so King vs King is expected to stay ONGOING here (the search still
+    # scores it as ~0, see test_engine_evaluates_draw_correctly)
+    board = ChessBoard(FEN(fens["draw_kvK"]))
+    assert board.get_status() == GameStatus.ONGOING, "King vs King is not reported as DRAW by get_status()"
+
+# ==================================================================================================
+
+def test_score_perspective():
+    """
+    Test that score_cp is reported from the point of view of the side to move
+    (Stockfish convention), not from White's point of view.
+    """
+    fens = get_test_fens()
+    
+    ChessEngine.clear_cache()
+    
+    # 1. Black to move and mates in 1: the score favors the side to move, so it is positive
+    board = ChessBoard(FEN(fens["mate_in_1_black"]))
+    result = ChessEngine.get_best_move(board, depth=5, movetime_ms=0)
+    
+    assert result.is_mate is True, "Engine should recognize the position as a mate"
+    assert result.mate_in == 1, f"Expected mate in 1, got mate in {result.mate_in}"
+    assert result.best_move == "a8a1", f"Expected best move 'a8a1', got '{result.best_move}'"
+    assert result.score_cp > 0, (
+        f"Score should favor the side to move (Black), got {result.score_cp}"
+    )
+    
+    # 2. White to move and is mated in 2 plies whatever it plays: the score is negative
+    ChessEngine.clear_cache()
+    
+    board = ChessBoard(FEN(fens["mated_in_2"]))
+    result = ChessEngine.get_best_move(board, depth=5, movetime_ms=0)
+    
+    assert result.is_mate is True, "Engine should recognize that the side to move is getting mated"
+    assert result.mate_in == 2, f"Expected mate in 2 plies, got {result.mate_in}"
+    assert result.score_cp < 0, (
+        f"Score should be against the side to move (White), got {result.score_cp}"
+    )
+
+# ==================================================================================================
+
 def run_all_tests():
     tests = [
         test_initial_board_state,
@@ -351,6 +440,8 @@ def run_all_tests():
         test_engine_evaluates_draw_correctly,
         test_cache_clearing_logic,
         test_gil_release_during_search,
+        test_draw_status_detection, 
+        test_score_perspective
     ]
     
     passed = 0

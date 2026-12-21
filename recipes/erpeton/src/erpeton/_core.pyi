@@ -50,8 +50,8 @@ class GameStatus(Enum):
         The side to move has no legal moves but is not in check.
         Value of the attribute: `3` (int).
     DRAW : GameStatus
-        The game is drawn (50-move rule, threefold repetition, or
-        insufficient material).
+        The game is drawn (50-move rule or threefold repetition).
+        Insufficient material is not detected by `get_status()`.
         Value of the attribute: `4` (int).
     """
     ONGOING: GameStatus
@@ -117,7 +117,10 @@ class AIResult:
     best_move : str
         The recommended move in UCI coordinate notation (e.g., `"e2e4"`).
     score_cp : int
-        The evaluation score in centipawns. Positive values favor White.
+        The evaluation score in centipawns from the point of view of the
+        side to move: positive values favor the side to move, negative
+        values favor its opponent. For forced mates the score is
+        +100000 or -100000.
     depth : int
         The search depth reached in plies (half-moves).
     is_mate : bool
