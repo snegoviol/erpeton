@@ -283,9 +283,17 @@ class ChessEngine:
         """
         Calculate the best move for the given board position.
 
-        This function releases the Python Global Interpreter Lock (GIL) during
-        the C++ search, allowing for true concurrent execution in multi-threaded
-        Python applications.
+        This function releases the Python Global Interpreter Lock (GIL) for the
+        whole duration of the C++ search, so other Python threads keep running
+        while the engine is thinking. This makes it suitable for asynchronous
+        and multi-threaded applications.
+
+        Note: releasing the GIL is not a thread-safety guarantee. Stockfish 11
+        keeps its state global to the process, so searches within one process
+        are serialized by a global mutex, and a `ChessBoard` must not be
+        accessed from other threads while it is being searched. Running
+        several games or analyses truly in parallel requires separate
+        processes, each with its own copy of this module.
 
         Parameters
         ----------
