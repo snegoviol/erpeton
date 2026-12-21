@@ -12,7 +12,7 @@ dependencies = []
 
 [project.urls]
 Homepage = "https://github.com/snegoviol/erpeton"
-Documentation = "https://github.com/snegoviol/erpeton#readme"
+Documentation = "https://github.com/snegoviol/erpeton/tree/main/docs"
 Repository = "https://github.com/snegoviol/erpeton/tree/main/recipes/erpeton"
 
 [build-system]
