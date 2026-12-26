@@ -12,6 +12,9 @@ backend = { name = "pixi-build-python", version = "*", channels = [
     "https://prefix.dev/conda-forge",
 ] }
 
+[package.build.config]
+noarch = false
+
 [package.host-dependencies]
 cxx-compiler = ">=2.0.0,<3"
 pybind11 = ">=3.1.0,<4"

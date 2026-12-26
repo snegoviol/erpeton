@@ -243,7 +243,7 @@ Like the tentacled snake, *Erpeton* is built for a rapid strike. Its engine is i
 
 ## License
 
-This project is a derivative work of [Stockfish 11](https://github.com/official-stockfish/Stockfish/tree/c3483fa9a7d7c0ffa9fcc32b467ca844cfb63790), which is licensed under the [GNU General Public License v3.0 or later](LICENSE.txt). Consequently, this project is licensed under the same terms.
+This project is a derivative work of [Stockfish 11](https://github.com/official-stockfish/Stockfish/tree/c3483fa9a7d7c0ffa9fcc32b467ca844cfb63790), developed by [its authors](recipes/erpeton/src/erpeton/stockfish11/AUTHORS) and licensed under the [GNU General Public License v3.0 or later](LICENSE.txt). Consequently, this project is licensed under the same terms.
 
 <!--    
     ================================================================================================

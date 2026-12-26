@@ -7,7 +7,12 @@ name = "erpeton"
 version = "0.1.0"
 description = "A production-oriented Python chess engine module based on Stockfish 11, focused on providing low-latency move validation and classical search-based best move selection."
 
-license = "GPL-3.0-or-later"
+license = "GPL-3.0-or-later AND BSD-3-Clause"
+license-files = [
+    "LICENSE.txt",
+    "LICENSES/*",
+    "src/erpeton/stockfish11/AUTHORS",
+]
 dependencies = []
 
 [project.urls]
@@ -19,6 +24,9 @@ Repository = "https://github.com/snegoviol/erpeton/tree/main/recipes/erpeton"
 requires = ["setuptools"]
 build-backend = "setuptools.build_meta"
 
+[tool.setuptools]
+include-package-data = false
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
@@ -27,5 +35,8 @@ erpeton = [
     "py.typed",
     "*.pyi",
 ]
+
+[tool.setuptools.exclude-package-data]
+"*" = ["*.cpp"]
 
 # ==================================================================================================
