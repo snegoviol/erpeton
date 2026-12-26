@@ -28,8 +28,33 @@
 erpeton/
 ├── README.md               # General project overview.
 │
+├── LICENSE.txt             # Licensing overview: states which license applies
+│                           # to which files and to the conda package.
+│
+├── LICENSES/               # Full texts of all licenses used in the project.
+│   │
+│   ├── Apache-2.0.txt              # Apache License, Version 2.0.
+│   │
+│   ├── CC0-1.0.txt                 # Creative Commons CC0 1.0 Universal Public Domain Dedication.
+│   │
+│   ├── GPL-3.0-or-later.txt        # GNU General Public License v3.0 or later.
+│   │
+│   └── pybind11-BSD-3-Clause.txt   # pybind11's BSD 3-Clause License.
+│
 ├── recipes/erpeton/        # Conda recipe for building and installing the project
 │   │                       # as a dependency via `pixi build`.
+│   │
+│   ├── LICENSE.txt                 # Licensing notice shipped with the conda package.
+│   │
+│   ├── LICENSES/                   # License texts shipped with the conda package.
+│   │   │
+│   │   ├── Apache-2.0.txt              # Apache License, Version 2.0.
+│   │   │
+│   │   ├── CC0-1.0.txt                 # Creative Commons CC0 1.0 Universal Public Domain Dedication.
+│   │   │
+│   │   ├── GPL-3.0-or-later.txt        # GNU General Public License v3.0 or later.
+│   │   │
+│   │   └── pybind11-BSD-3-Clause.txt   # pybind11's BSD 3-Clause License.
 │   │
 │   ├── pyproject.toml              # Configuration for the Python package metadata.
 │   │
@@ -75,8 +100,6 @@ erpeton/
 │   ├── 01-dependencies.md          # Build-time and runtime environment requirements.
 │   │
 │   └── 02-project-structure.md     # Logical organization of the repository (you are here).
-│
-├── LICENSE.txt             # Full text of the project's license.
 │
 ├── pixi.toml               # Pixi environment configuration for installing 
 │                           # the project for development.

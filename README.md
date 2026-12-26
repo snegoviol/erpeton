@@ -67,14 +67,17 @@ low-latency move validation and classical search-based best-move selection.*
 erpeton/
 ├── README.md           # General project overview (you are here).
 │
+├── LICENSE.txt         # Licensing overview: states which license applies
+│                       # to which files and to the conda package.
+│
+├── LICENSES/           # Full texts of all licenses used in the project.
+│
 ├── recipes/erpeton/    # Conda recipe for building and installing the project
 │                       # as a dependency via `pixi build`.
 │
 ├── tests/              # Comprehensive test suite.
 │
 ├── docs/               # Comprehensive technical documentation.
-│
-├── LICENSE.txt         # Full text of the project's license.
 │
 ├── pixi.toml           # Pixi environment configuration for installing the project
 │                       # for development.
