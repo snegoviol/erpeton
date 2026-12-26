@@ -1,4 +1,14 @@
 # ==================================================================================================
+#
+# Copyright (c) 2026 Ilya Snegov
+#
+# Dedicated to the public domain under the Creative Commons
+# CC0 1.0 Universal Public Domain Dedication (the "Dedication").
+# You may obtain a copy of the Dedication at
+#
+# https://creativecommons.org/publicdomain/zero/1.0/legalcode.en
+#
+# ==================================================================================================
 # recipes/erpeton/pyproject.toml
 # ==================================================================================================
 
@@ -7,7 +17,7 @@ name = "erpeton"
 version = "0.1.0"
 description = "A production-oriented Python chess engine module based on Stockfish 11, focused on providing low-latency move validation and classical search-based best move selection."
 
-license = "GPL-3.0-or-later AND BSD-3-Clause"
+license = "Apache-2.0 AND CC0-1.0 AND GPL-3.0-or-later AND BSD-3-Clause"
 license-files = [
     "LICENSE.txt",
     "LICENSES/*",

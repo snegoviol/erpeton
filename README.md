@@ -1,5 +1,15 @@
 <!--    
     ================================================================================================
+    
+    Copyright (c) 2026 Ilya Snegov
+    
+    Dedicated to the public domain under the Creative Commons
+    CC0 1.0 Universal Public Domain Dedication (the "Dedication").
+    You may obtain a copy of the Dedication at
+    
+    https://creativecommons.org/publicdomain/zero/1.0/legalcode.en
+
+    ================================================================================================
     README.md
     ================================================================================================
 -->
@@ -8,6 +18,11 @@
 
 > *A production-oriented Python chess engine module based on Stockfish 11, focused on providing 
 low-latency move validation and classical search-based best-move selection.*
+
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](#license)
+[![License: CC0-1.0](https://img.shields.io/badge/License-CC0--1.0-blue.svg)](#license)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-orange.svg)](#license)
+[![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-blue.svg)](#license)
 
 <!--    
     ================================================================================================
@@ -243,7 +258,17 @@ Like the tentacled snake, *Erpeton* is built for a rapid strike. Its engine is i
 
 ## License
 
-This project is a derivative work of [Stockfish 11](https://github.com/official-stockfish/Stockfish/tree/c3483fa9a7d7c0ffa9fcc32b467ca844cfb63790), developed by [its authors](recipes/erpeton/src/erpeton/stockfish11/AUTHORS) and licensed under the [GNU General Public License v3.0 or later](LICENSE.txt). Consequently, this project is licensed under the same terms.
+Each file in this repository is licensed under one of the following licenses:
+
+- [Apache License, Version 2.0](LICENSES/Apache-2.0.txt),
+- [Creative Commons CC0 1.0 Universal](LICENSES/CC0-1.0.txt),
+- [GNU General Public License v3.0 or later](LICENSES/GPL-3.0-or-later.txt).
+
+The applicable license is stated in the header comment of each file. 
+
+The `erpeton` conda package, built from the [corresponding recipe](recipes/erpeton), is licensed 
+under all of the licenses above and [pybind11's BSD 3-Clause License](LICENSES/pybind11-BSD-3-Clause.txt).
+See [LICENSE.txt](LICENSE.txt) for details.
 
 <!--    
     ================================================================================================

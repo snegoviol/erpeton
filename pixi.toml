@@ -1,4 +1,14 @@
 # ==================================================================================================
+#
+# Copyright (c) 2026 Ilya Snegov
+#
+# Dedicated to the public domain under the Creative Commons
+# CC0 1.0 Universal Public Domain Dedication (the "Dedication").
+# You may obtain a copy of the Dedication at
+#
+# https://creativecommons.org/publicdomain/zero/1.0/legalcode.en
+#
+# ==================================================================================================
 # pixi.toml
 # ==================================================================================================
 
@@ -6,7 +16,7 @@
 authors = ["Ilya Snegov <unweariedheart@gmail.com>"]
 name = "erpeton"
 version = "0.1.0"
-license = "GPL-3.0-or-later"
+license = "Apache-2.0 AND CC0-1.0 AND GPL-3.0-or-later"
 repository = "https://github.com/snegoviol/erpeton"
 
 channels = ["https://prefix.dev/conda-forge"]
