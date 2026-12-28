@@ -295,9 +295,12 @@ class ChessEngine:
         board : ChessBoard
             The board instance to analyze.
         depth : int, optional
-            The maximum search depth in plies. Defaults to 12.
+            The search depth in plies. Used only if `movetime_ms` is `0`,
+            ignored otherwise. Defaults to `12`.
         movetime_ms : int, optional
-            The maximum time to spend searching in milliseconds. Defaults to 500.
+            The time budget of the search in milliseconds. A positive value
+            makes the search time-limited, `0` makes it depth-limited.
+            Defaults to `500`.
 
         Returns
         -------
