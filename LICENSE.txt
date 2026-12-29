@@ -53,15 +53,32 @@ the type or origin of that file. The following rules apply:
 Licensing of the project as a conda package
 ===========================================
 
-The `erpeton` conda package, built from the recipe in the recipes/erpeton 
-directory of this repository, contains files licensed under the Apache License, 
-Version 2.0, files dedicated to the public domain under the Creative Commons 
-CC0 1.0 Universal Public Domain Dedication, files licensed under the GNU General 
-Public License v3.0 or later, and code under pybind11's BSD 3-Clause License 
-(LICENSES/pybind11-BSD-3-Clause.txt). It is therefore licensed under all of them.
+The `erpeton` conda package, built from the recipe in the recipes/erpeton
+directory of this repository, contains the following, either as source code 
+or in compiled form:
 
-Note: the package is a work based on Stockfish. If you convey it to others,
-you must license it as a whole under the GNU General Public License v3.0 or
-later and comply with the terms of that license, including the requirement to
-make the corresponding source code available. The terms of the other licenses
-listed above continue to apply to their respective parts.
+- code licensed under the Apache License, Version 2.0,
+- code dedicated to the public domain under the Creative Commons CC0 1.0
+  Universal Public Domain Dedication,
+- code licensed under the GNU General Public License v3.0 or later,
+- code licensed under pybind11's BSD 3-Clause License
+  (LICENSES/pybind11-BSD-3-Clause.txt).
+
+The package is therefore subject to the terms of all of these licenses.
+
+Note on compiled code
+---------------------
+
+Compiled code is covered by the licenses of the source code 
+from which it was built.
+
+Note on distribution
+--------------------
+
+This repository does not distribute the built `erpeton` package. 
+It only provides the recipe and source files needed to build it. 
+If you build the package and convey it to others, you must license it as a whole
+under the GNU General Public License v3.0 or later and comply with the terms of
+that license, including the requirement to make the Corresponding Source
+available. The terms of the other licenses listed above continue to apply to
+their respective parts.

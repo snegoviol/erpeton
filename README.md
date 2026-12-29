@@ -270,7 +270,7 @@ Each file in this repository is licensed under one of the following licenses:
 The applicable license is stated in the header comment of each file. 
 
 The `erpeton` conda package, built from the [corresponding recipe](recipes/erpeton), is licensed 
-under all of the licenses above and [pybind11's BSD 3-Clause License](LICENSES/pybind11-BSD-3-Clause.txt).
+under all of the licenses above, as well as [pybind11's BSD 3-Clause License](LICENSES/pybind11-BSD-3-Clause.txt).
 See [LICENSE.txt](LICENSE.txt) for details.
 
 <!--    

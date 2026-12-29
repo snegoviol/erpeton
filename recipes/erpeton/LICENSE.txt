@@ -1,23 +1,33 @@
 Copyright (c) 2026 Ilya Snegov
 Portions copyright the Stockfish authors (see the AUTHORS file).
 
-Licensing of the erpeton conda package
-======================================
+Licensing of the package's individual files
+===========================================
 
-This package contains files licensed under the Apache License, Version 2.0,
-files dedicated to the public domain under the Creative Commons CC0 1.0
-Universal Public Domain Dedication, files licensed under the GNU General Public
-License v3.0 or later, and code under pybind11's BSD 3-Clause
-License. It is therefore licensed under all of them
-(LICENSES/Apache-2.0.txt, LICENSES/CC0-1.0.txt, LICENSES/GPL-3.0-or-later.txt,
-LICENSES/pybind11-BSD-3-Clause.txt).
+This package contains the following, either as source code or in compiled
+form:
 
-The license that applies to a file with a header comment is stated in that
-header comment. Compiled files are covered by the licenses of the source files 
-from which they were built.
+- code licensed under the Apache License, Version 2.0
+  (LICENSES/Apache-2.0.txt),
+- code dedicated to the public domain under the Creative Commons CC0 1.0
+  Universal Public Domain Dedication (LICENSES/CC0-1.0.txt),
+- code licensed under the GNU General Public License v3.0 or later
+  (LICENSES/GPL-3.0-or-later.txt),
+- code licensed under pybind11's BSD 3-Clause License
+  (LICENSES/pybind11-BSD-3-Clause.txt).
 
-Note: the package is a work based on Stockfish. If you convey it to others,
-you must license it as a whole under the GNU General Public License v3.0 or
-later and comply with the terms of that license, including the requirement to
-make the corresponding source code available. The terms of the other licenses
+Compiled code is covered by the licenses of the source code from which it was
+built.
+
+Licensing of the package as a whole
+===================================
+
+This package is a work based on Stockfish and is licensed as a whole under the
+GNU General Public License v3.0 or later. The terms of the other licenses
 listed above continue to apply to their respective parts.
+
+The Corresponding Source of this package is available at 
+https://github.com/snegoviol/erpeton/tree/main/recipes/erpeton. 
+If you convey the package to others, you must comply with the terms of 
+the GNU General Public License, including the requirement to make 
+the Corresponding Source available.
