@@ -27,7 +27,7 @@ GNU General Public License v3.0 or later. The terms of the other licenses
 listed above continue to apply to their respective parts.
 
 The Corresponding Source of this package is available at 
-https://github.com/snegoviol/erpeton/tree/main/recipes/erpeton. 
+<https://github.com/snegoviol/erpeton/tree/main/recipes/erpeton>. 
 If you convey the package to others, you must comply with the terms of 
 the GNU General Public License, including the requirement to make 
 the Corresponding Source available.
